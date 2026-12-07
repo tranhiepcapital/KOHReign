@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Koh Reign — Mô Phỏng Toàn Sử Theo Ngày</title>
+  <meta name="description" content="Koh Reign — Trò chơi chiến lược giả tưởng lấy cảm hứng từ lịch sử Việt Nam, mô phỏng vận nước theo từng ngày từ năm 700 TCN." />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ==================== MÀN HÌNH KHỞI TẠO ==================== -->
+<section id="screen-start">
+  <div class="start-card">
+    <div class="start-brand">
+      <img src="icon.svg" alt="Biểu tượng Koh Reign" class="start-logo" />
+      <div class="start-kicker">KOH REIGN · TOÀN SỬ THEO NGÀY</div>
+      <h1 class="start-title">Koh Reign</h1>
+      <p class="start-sub">Trị quốc bình thiên hạ theo từng ngày — khởi đầu từ ngày 1 tháng 1 năm 700 TCN.</p>
+    </div>
+
+    <div id="resume-box" class="box hidden">
+      <div class="resume-row">
+        <div>
+          <div style="font-weight:700; color:var(--gold);">Ván tự động lưu trên máy này</div>
+          <div id="resume-info" style="font-size:13px; color:var(--text-muted); margin-top:3px;"></div>
+        </div>
+        <button id="btn-resume-auto" class="primary" style="min-width:120px;">Chơi tiếp</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <div style="font-weight:700; font-size:15px; color:var(--gold);">Chọn độ khó cho ván mới</div>
+      <div id="diff-list" class="diff-list"></div>
+      <div class="start-actions" style="margin-top:14px;">
+        <button id="btn-open-guide-start">📖 Luật chơi nhanh</button>
+        <button id="btn-start-new" class="primary">⚔️ Bắt đầu ván mới</button>
+      </div>
+    </div>
+
+    <div class="disclaimer-bar">
+      <strong>Lưu ý độ chính xác:</strong> Koh Reign là trò chơi mô phỏng giả tưởng lấy cảm hứng từ lịch sử Việt Nam và khu vực, <strong>không phải tài liệu sử học chính thức</strong>. Dân số, diện tích, công thức kinh tế và biên giới được đơn giản hoá cho mục đích giải trí và nghiên cứu nội bộ.
+    </div>
+  </div>
+</section>
+
+<!-- ==================== ỨNG DỤNG CHÍNH ==================== -->
+<div id="app" class="hidden">
+  <header id="topbar">
+    <div class="topbar-row">
+      <div class="nation-badge">
+        <div class="nation-crest" title="Koh Reign"><img src="icon.svg" alt="Koh Reign" /></div>
+        <div>
+          <span id="ui-nation" class="nation-name">Văn Lang</span>
+          <span id="ui-ruler" class="nation-meta"> · Hùng Vương thứ 1 · Lệch sử 0</span>
+        </div>
+        <span id="ui-date" class="date-pill">ngày 1 tháng 1 năm 700 TCN · Thường</span>
+      </div>
+
+      <div class="time-controls">
+        <button id="btn-toggle-left" class="mobile-only" title="Vận nước và quốc khố">📊 Vận nước</button>
+        <button id="btn-play" class="primary" title="Chạy / Tạm dừng (Phím cách)">▶</button>
+        <button id="btn-step" title="Tua nhanh theo bước đã chọn">⏭</button>
+        <select id="sel-step" title="Bước nhảy thời gian">
+          <option value="30">1 tháng</option>
+          <option value="90">3 tháng</option>
+          <option value="180">6 tháng</option>
+          <option value="365">1 năm</option>
+          <option value="1460">4 năm</option>
+        </select>
+        <select id="sel-speed" title="Tốc độ mô phỏng">
+          <option value="1">×1</option>
+          <option value="4" selected>×4</option>
+          <option value="8">×8</option>
+          <option value="16">×16</option>
+          <option value="32">×32</option>
+        </select>
+        <button id="btn-regent" title="Bật/tắt Phụ chính tự động quản lý">🤖 Phụ chính: Tắt</button>
+        <button id="btn-toggle-right" class="mobile-only" title="Chi tiết vùng đang chọn">🗺️ Vùng</button>
+        <button id="btn-menu" title="Trình đơn lưu/tải và cài đặt">☰</button>
+      </div>
+    </div>
+
+    <div class="res-strip" id="ui-res-strip"></div>
+  </header>
+
+  <main id="main-stage">
+    <aside id="panel-left" class="side-panel">
+      <div class="panel-title">
+        <span>Vận nước và quốc khố</span>
+        <button class="mobile-only" onclick="dongNganDiDong()" style="padding:2px 8px;">✕</button>
+      </div>
+      <div id="ui-stats-bars"></div>
+
+      <div class="panel-title" style="margin-top:4px;"><span>Quốc khố & Thu chi/tháng</span></div>
+      <div id="ui-treasury-kv" class="kv-list"></div>
+
+      <div class="panel-title" style="margin-top:4px;"><span>Nhiệm vụ & Gợi ý</span></div>
+      <div id="ui-todos" style="display:flex; flex-direction:column; gap:6px; font-size:12.5px;"></div>
+
+      <div class="disclaimer-bar" style="font-size:11.5px; padding:8px 10px;">
+        <strong>Cảnh báo:</strong> Dữ liệu lịch sử trong Koh Reign mang tính mô phỏng trò chơi, không thay thế chính sử.
+      </div>
+    </aside>
+
+    <section id="map-viewport" aria-label="Bản đồ chiến dịch">
+      <div class="map-overlay-tl">
+        <button id="btn-layer-names" class="active" title="Hiện/ẩn tên vùng">🏷️ Tên vùng</button>
+        <button id="btn-layer-roads" class="active" title="Hiện/ẩn đường bộ">🛤️ Đường bộ</button>
+        <button id="btn-layer-sea" class="active" title="Hiện/ẩn đường biển & ngư trường">⛵ Đường biển</button>
+        <button id="btn-layer-garrison" class="active" title="Hiện/ẩn quân đóng đồn">🛡️ Đồn trú</button>
+      </div>
+
+      <svg id="map-svg" viewBox="0 0 920 680" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <radialGradient id="seaGrad" cx="50%" cy="50%" r="70%">
+            <stop offset="0%" stop-color="#1d323e" />
+            <stop offset="100%" stop-color="#0f1a22" />
+          </radialGradient>
+        </defs>
+        <rect x="-400" y="-400" width="2000" height="1800" fill="url(#seaGrad)" />
+        <g id="map-world">
+          <g id="layer-sea"></g>
+          <g id="layer-regions"></g>
+          <g id="layer-roads"></g>
+          <g id="layer-labels"></g>
+        </g>
+      </svg>
+
+      <div class="map-overlay-bl">
+        <div style="font-weight:700; color:var(--gold);">Chú giải thế lực</div>
+        <div id="ui-legend" class="legend-grid"></div>
+      </div>
+
+      <div class="map-overlay-br">
+        <button class="map-btn" id="btn-zoom-in" title="Phóng to">＋</button>
+        <button class="map-btn" id="btn-zoom-out" title="Thu nhỏ">－</button>
+        <button class="map-btn" id="btn-zoom-reset" title="Xem toàn bản đồ">⌖</button>
+      </div>
+    </section>
+
+    <aside id="panel-right" class="side-panel right">
+      <div class="panel-title">
+        <span>Bảng chi tiết</span>
+        <button class="mobile-only" onclick="dongNganDiDong()" style="padding:2px 8px;">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-rtab="vung" onclick="chonTabPhai('vung')">Vùng</button>
+        <button class="tab-btn" data-rtab="quan" onclick="chonTabPhai('quan')">Quân</button>
+        <button class="tab-btn" data-rtab="nhanvat" onclick="chonTabPhai('nhanvat')">Nhân vật</button>
+      </div>
+      <div id="ui-right-content"></div>
+    </aside>
+  </main>
+
+  <nav id="bottom-dock" aria-label="Chức năng quản trị quốc gia">
+    <button class="dock-btn" onclick="moCuaSo('chinhquyen')">🏛️ Chính quyền</button>
+    <button class="dock-btn" onclick="moCuaSo('cauhien')">📜 Cầu hiền</button>
+    <button class="dock-btn" onclick="moCuaSo('nghiencuu')">🔬 Nghiên cứu <span id="badge-tech" class="dock-badge">0/28</span></button>
+    <button class="dock-btn" onclick="moCuaSo('cho')">⚖️ Chợ & Hàng</button>
+    <button class="dock-btn" onclick="moCuaSo('congtrinh')">🏗️ Công trình</button>
+    <button class="dock-btn" onclick="moCuaSo('dangxay')">🔨 Đang xây <span id="badge-build" class="dock-badge">0</span></button>
+    <button class="dock-btn" onclick="moCuaSo('ngoaigiao')">🤝 Ngoại giao</button>
+    <button class="dock-btn" onclick="moCuaSo('quandoi')">⚔️ Quân đội</button>
+    <button class="dock-btn" onclick="moCuaSo('thanhtuu')">🏆 Thành tựu <span id="badge-ach" class="dock-badge">0/12</span></button>
+    <button class="dock-btn" onclick="moCuaSo('biennien')">📖 Biên niên</button>
+  </nav>
+</div>
+
+<div id="modal-root" class="modal-backdrop hidden"></div>
+<div id="toast-wrap"></div>
+<input id="input-import-save" type="file" accept=".json" class="hidden" />
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
