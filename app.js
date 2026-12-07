@@ -90,9 +90,63 @@
     }
   };
 
-  /* 3. TRẠNG THÁI & LƯU TRỮ (localStorage) */
-  const KHOA_LUU_AUTO = 'koh_reign_auto_v1';
-  const KHOA_LUU_TAY = 'koh_reign_slot_';
+  /* 3. TRẠNG THÁI, TÀI KHOẢN & LƯU TRỮ (localStorage) */
+  const KHOA_LUU_AUTO_MAC_DINH = 'koh_reign_auto_v1';
+  const KHOA_LUU_TAY_MAC_DINH = 'koh_reign_slot_';
+  const KHOA_TAI_KHOAN = 'koh_reign_accounts_v1';
+  const KHOA_PHIEN = 'koh_reign_session_v1';
+
+  let taiKhoanHienTai = null;
+
+  function docDanhSachTaiKhoan() {
+    try {
+      const raw = localStorage.getItem(KHOA_TAI_KHOAN);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) { return {}; }
+  }
+
+  function luuDanhSachTaiKhoan(ds) {
+    try { localStorage.setItem(KHOA_TAI_KHOAN, JSON.stringify(ds)); } catch (e) {}
+  }
+
+  async function bamMatKhau(matKhau, muoi) {
+    const chuoi = `${muoi}::koh_reign::${matKhau}`;
+    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+      try {
+        const data = new TextEncoder().encode(chuoi);
+        const buf = await window.crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      } catch (e) {}
+    }
+    let h = 2166136261;
+    for (let i = 0; i < chuoi.length; i++) {
+      h ^= chuoi.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'fb_' + (h >>> 0).toString(16);
+  }
+
+  function layKhoaAuto() {
+    return taiKhoanHienTai ? `koh_reign_auto_u_${taiKhoanHienTai.username}` : KHOA_LUU_AUTO_MAC_DINH;
+  }
+
+  function layKhoaSlot(soO) {
+    return taiKhoanHienTai ? `koh_reign_slot_u_${taiKhoanHienTai.username}_${soO}` : `${KHOA_LUU_TAY_MAC_DINH}${soO}`;
+  }
+
+  function khoiPhucPhienDangNhap() {
+    try {
+      const raw = localStorage.getItem(KHOA_PHIEN);
+      if (!raw) return null;
+      const phien = JSON.parse(raw);
+      const ds = docDanhSachTaiKhoan();
+      if (phien && phien.username && ds[phien.username]) {
+        taiKhoanHienTai = ds[phien.username];
+        return taiKhoanHienTai;
+      }
+    } catch (e) {}
+    return null;
+  }
 
   let state = null;
   let dangChay = false;
@@ -180,14 +234,16 @@
   function luuTuDong() {
     if (!state) return;
     state.luuLuc = new Date().toLocaleString('vi-VN');
-    try { localStorage.setItem(KHOA_LUU_AUTO, JSON.stringify(state)); } catch (e) {}
+    state.taiKhoan = taiKhoanHienTai ? taiKhoanHienTai.username : 'guest';
+    try { localStorage.setItem(layKhoaAuto(), JSON.stringify(state)); } catch (e) {}
   }
 
   function luuVaoO(soO) {
     if (!state) return;
     state.luuLuc = new Date().toLocaleString('vi-VN');
+    state.taiKhoan = taiKhoanHienTai ? taiKhoanHienTai.username : 'guest';
     try {
-      localStorage.setItem(KHOA_LUU_TAY + soO, JSON.stringify(state));
+      localStorage.setItem(layKhoaSlot(soO), JSON.stringify(state));
       hienThongBao(`Đã lưu ván vào Ô ${soO}.`);
     } catch (e) {
       hienThongBao('Không thể lưu vào trình duyệt (hết bộ nhớ cục bộ).');
@@ -688,6 +744,10 @@
     document.getElementById('ui-nation').textContent = state.quocHieu;
     document.getElementById('ui-ruler').textContent = ` · ${state.quanChu} · Lệch sử ${state.lechSu}`;
     document.getElementById('ui-date').textContent = `${dinhDangNgayDayDu(state.thoiGian)} · ${dk.ten}`;
+    const accPill = document.getElementById('ui-account-pill');
+    if (accPill) {
+      accPill.textContent = taiKhoanHienTai ? `👑 ${taiKhoanHienTai.displayName}` : '👤 Khách';
+    }
 
     const btnRegent = document.getElementById('btn-regent');
     btnRegent.textContent = `🤖 Phụ chính: ${state.phuChinh ? 'Bật' : 'Tắt'}`;
@@ -1157,7 +1217,7 @@
 
     else if (loai === 'trinhdon') {
       const slots = [1, 2, 3, 4, 5].map(i => {
-        const s = taiTuKhoa(KHOA_LUU_TAY + i);
+        const s = taiTuKhoa(layKhoaSlot(i));
         return `
           <div class="card-item">
             <div class="card-title">Ô lưu tay ${i}</div>
@@ -1169,13 +1229,18 @@
           </div>
         `;
       }).join('');
+      const accInfo = taiKhoanHienTai
+        ? `👑 Đang đăng nhập: <strong>${taiKhoanHienTai.displayName}</strong> (@${taiKhoanHienTai.username}) — Tự động lưu khi thoát.`
+        : `👤 Chế độ Khách — Dữ liệu lưu tạm trên trình duyệt này.`;
       const body = `
+        <div class="disclaimer-bar" style="margin-bottom:12px;">${accInfo}</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
           <button onclick="AmThanh.chuyenDoi()">🎵 Bật/Tắt nhạc ngũ cung</button>
           <button onclick="xuatTepLuu()">💾 Xuất tệp sao lưu (.json)</button>
           <button onclick="nhapTepLuu()">📂 Nhập tệp sao lưu (.json)</button>
           <button onclick="moHuongDanNhanh()">📖 Luật chơi nhanh</button>
-          <button class="danger" onclick="veManHinhChinh()">🚪 Về màn hình khởi tạo</button>
+          <button class="danger" onclick="veManHinhChinh()">🚪 Lưu & Về màn hình chính</button>
+          ${taiKhoanHienTai ? `<button class="danger-outline" onclick="dangXuatTrongGame()">🔒 Lưu & Đăng xuất</button>` : ''}
         </div>
         <div class="grid-2">${slots}</div>
       `;
@@ -1272,9 +1337,10 @@
   window.chieuQuanTrongModal = (id, sl) => { chieuQuan(id, sl); moCuaSo('quandoi'); };
   window.luuO = i => { luuVaoO(i); moCuaSo('trinhdon'); };
   window.taiO = i => {
-    const s = taiTuKhoa(KHOA_LUU_TAY + i);
+    const s = taiTuKhoa(layKhoaSlot(i));
     if (!s) return;
     state = s;
+    luuTuDong();
     dongModal();
     capNhatToanBoUI();
     hienThongBao(`Đã tải ván từ Ô ${i}.`);
@@ -1375,14 +1441,31 @@
     document.getElementById('panel-right').classList.remove('open');
   };
 
-  /* 12. KHỞI ĐỘNG ỨNG DỤNG */
+  /* 12. KHỞI ĐỘNG ỨNG DỤNG & TÀI KHOẢN */
+  function capNhatKhoiTaiKhoanUI() {
+    const loggedInEl = document.getElementById('account-logged-in');
+    const authEl = document.getElementById('account-auth');
+    if (taiKhoanHienTai) {
+      loggedInEl.classList.remove('hidden');
+      authEl.classList.add('hidden');
+      document.getElementById('ui-acc-name').textContent = taiKhoanHienTai.displayName;
+      document.getElementById('ui-acc-meta').textContent = `@${taiKhoanHienTai.username} · Đã đăng nhập (tự động lưu khi thoát)`;
+      document.getElementById('chk-auto-resume').checked = !!taiKhoanHienTai.autoResume;
+    } else {
+      loggedInEl.classList.add('hidden');
+      authEl.classList.remove('hidden');
+    }
+  }
+
   function hienManHinhKhoiTao() {
     document.getElementById('screen-start').classList.remove('hidden');
-    const autoSave = taiTuKhoa(KHOA_LUU_AUTO);
+    capNhatKhoiTaiKhoanUI();
+    const autoSave = taiTuKhoa(layKhoaAuto());
     const resumeBox = document.getElementById('resume-box');
     if (autoSave && autoSave.thoiGian) {
       resumeBox.classList.remove('hidden');
-      document.getElementById('resume-info').textContent = `${autoSave.quocHieu} · ${dinhDangNgayDayDu(autoSave.thoiGian)} · Lưu lúc ${autoSave.luuLuc}`;
+      const chuNhan = taiKhoanHienTai ? `của ${taiKhoanHienTai.displayName}` : '(Chế độ Khách)';
+      document.getElementById('resume-info').textContent = `${autoSave.quocHieu} ${chuNhan} · ${dinhDangNgayDayDu(autoSave.thoiGian)} · Lưu lúc ${autoSave.luuLuc}`;
     } else resumeBox.classList.add('hidden');
 
     document.getElementById('diff-list').innerHTML = Object.values(DO_KHO).map(d => `
@@ -1406,20 +1489,126 @@
     if (laVanMoi) moSlideMoDau(0);
   }
 
+  function chuyenTabAuth(tab) {
+    const laLogin = tab === 'login';
+    document.getElementById('tab-login').classList.toggle('active', laLogin);
+    document.getElementById('tab-register').classList.toggle('active', !laLogin);
+    document.getElementById('form-login').classList.toggle('hidden', !laLogin);
+    document.getElementById('form-register').classList.toggle('hidden', laLogin);
+    document.getElementById('login-error').classList.add('hidden');
+    document.getElementById('reg-error').classList.add('hidden');
+  }
+
+  document.getElementById('tab-login').onclick = () => chuyenTabAuth('login');
+  document.getElementById('tab-register').onclick = () => chuyenTabAuth('register');
+
+  document.getElementById('form-register').addEventListener('submit', async e => {
+    e.preventDefault();
+    const errEl = document.getElementById('reg-error');
+    const username = document.getElementById('reg-username').value.trim().toLowerCase();
+    const displayName = document.getElementById('reg-display').value.trim() || username;
+    const pass = document.getElementById('reg-password').value;
+    const pass2 = document.getElementById('reg-password2').value;
+
+    const baoLoi = msg => { errEl.textContent = msg; errEl.classList.remove('hidden'); };
+    if (!/^[a-z0-9_]{3,24}$/.test(username)) return baoLoi('Tên đăng nhập 3–24 ký tự (chữ thường, số, _).');
+    if (pass.length < 4) return baoLoi('Mật khẩu cần tối thiểu 4 ký tự.');
+    if (pass !== pass2) return baoLoi('Mật khẩu xác nhận không khớp.');
+
+    const ds = docDanhSachTaiKhoan();
+    if (ds[username]) return baoLoi('Tên đăng nhập này đã tồn tại.');
+
+    const hash = await bamMatKhau(pass, username);
+    const acc = {
+      username,
+      displayName,
+      passwordHash: hash,
+      autoResume: true,
+      createdAt: new Date().toISOString(),
+      lastLoginAt: new Date().toISOString()
+    };
+    ds[username] = acc;
+    luuDanhSachTaiKhoan(ds);
+    taiKhoanHienTai = acc;
+    try { localStorage.setItem(KHOA_PHIEN, JSON.stringify({ username, loggedInAt: acc.lastLoginAt })); } catch (err) {}
+    errEl.classList.add('hidden');
+    e.target.reset();
+    hienThongBao(`Đã lập tài khoản "${displayName}" thành công!`);
+    hienManHinhKhoiTao();
+  });
+
+  document.getElementById('form-login').addEventListener('submit', async e => {
+    e.preventDefault();
+    const errEl = document.getElementById('login-error');
+    const username = document.getElementById('login-username').value.trim().toLowerCase();
+    const pass = document.getElementById('login-password').value;
+    const baoLoi = msg => { errEl.textContent = msg; errEl.classList.remove('hidden'); };
+
+    const ds = docDanhSachTaiKhoan();
+    const acc = ds[username];
+    if (!acc) return baoLoi('Không tìm thấy tài khoản này.');
+    const hash = await bamMatKhau(pass, username);
+    if (hash !== acc.passwordHash) return baoLoi('Mật khẩu chưa chính xác.');
+
+    acc.lastLoginAt = new Date().toISOString();
+    ds[username] = acc;
+    luuDanhSachTaiKhoan(ds);
+    taiKhoanHienTai = acc;
+    try { localStorage.setItem(KHOA_PHIEN, JSON.stringify({ username, loggedInAt: acc.lastLoginAt })); } catch (err) {}
+    errEl.classList.add('hidden');
+    e.target.reset();
+    hienThongBao(`Chào mừng ${acc.displayName} hồi triều!`);
+    hienManHinhKhoiTao();
+  });
+
+  function thucHienDangXuat() {
+    tamDung();
+    if (state) luuTuDong();
+    state = null;
+    taiKhoanHienTai = null;
+    try { localStorage.removeItem(KHOA_PHIEN); } catch (e) {}
+    dongModal();
+    document.getElementById('app').classList.add('hidden');
+    hienManHinhKhoiTao();
+    hienThongBao('Đã lưu tiến trình và đăng xuất.');
+  }
+
+  document.getElementById('btn-logout').onclick = thucHienDangXuat;
+  window.dangXuatTrongGame = thucHienDangXuat;
+
+  document.getElementById('chk-auto-resume').onchange = e => {
+    if (!taiKhoanHienTai) return;
+    const ds = docDanhSachTaiKhoan();
+    if (ds[taiKhoanHienTai.username]) {
+      ds[taiKhoanHienTai.username].autoResume = e.target.checked;
+      taiKhoanHienTai.autoResume = e.target.checked;
+      luuDanhSachTaiKhoan(ds);
+    }
+  };
+
   document.getElementById('btn-start-new').onclick = () => { state = taoTrangThaiMoi(chonDoKhoTam); luuTuDong(); vaoManChoi(true); };
-  document.getElementById('btn-resume-auto').onclick = () => { const s = taiTuKhoa(KHOA_LUU_AUTO); if (!s) return; state = s; vaoManChoi(false); };
+  document.getElementById('btn-resume-auto').onclick = () => { const s = taiTuKhoa(layKhoaAuto()); if (!s) return; state = s; vaoManChoi(false); };
   document.getElementById('btn-open-guide-start').onclick = () => moHuongDanNhanh();
+
+  /* Tự động lưu khi thoát trang / chuyển tab / ẩn trình duyệt */
+  window.addEventListener('beforeunload', () => { if (state) luuTuDong(); });
+  window.addEventListener('pagehide', () => { if (state) luuTuDong(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && state) luuTuDong();
+  });
 
   document.getElementById('btn-play').onclick = () => dangChay ? tamDung() : batDauChay();
   document.getElementById('btn-step').onclick = () => {
     const buoc = Number(document.getElementById('sel-step').value || 30);
     tamDung();
     for (let i = 0; i < buoc; i++) chayMotNgay(i < buoc - 1);
+    luuTuDong();
     hienThongBao(`Đã tua nhanh ${buoc} ngày đến ${dinhDangNgayDayDu(state.thoiGian)}.`);
   };
   document.getElementById('sel-speed').onchange = e => { tocDo = Number(e.target.value); if (dangChay) { tamDung(); batDauChay(); } };
   document.getElementById('btn-regent').onclick = () => {
     state.phuChinh = !state.phuChinh;
+    luuTuDong();
     capNhatToanBoUI();
     hienThongBao(state.phuChinh ? 'Đã bật Phụ chính tự động hỗ trợ.' : 'Đã tắt Phụ chính.');
   };
@@ -1435,5 +1624,13 @@
   });
 
   thietLapTuongTacBanDo();
-  hienManHinhKhoiTao();
+  khoiPhucPhienDangNhap();
+  const autoSaveKhoiDong = taiKhoa(layKhoaAuto());
+  if (taiKhoanHienTai && taiKhoanHienTai.autoResume && autoSaveKhoiDong && autoSaveKhoiDong.thoiGian) {
+    state = autoSaveKhoiDong;
+    vaoManChoi(false);
+    hienThongBao(`Chào mừng ${taiKhoanHienTai.displayName} quay lại! Đã tự động tiếp tục ván gần nhất.`);
+  } else {
+    hienManHinhKhoiTao();
+  }
 })();

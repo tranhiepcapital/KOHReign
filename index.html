@@ -6,6 +6,9 @@
   <title>Koh Reign — Mô Phỏng Toàn Sử Theo Ngày</title>
   <meta name="description" content="Koh Reign — Trò chơi chiến lược giả tưởng lấy cảm hứng từ lịch sử Việt Nam, mô phỏng vận nước theo từng ngày từ năm 700 TCN." />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -14,24 +17,104 @@
 <section id="screen-start">
   <div class="start-card">
     <div class="start-brand">
-      <img src="icon.svg" alt="Biểu tượng Koh Reign" class="start-logo" />
+      <div class="imperial-seal-ring">
+        <img src="icon.svg" alt="Biểu tượng Koh Reign" class="start-logo" />
+      </div>
       <div class="start-kicker">KOH REIGN · TOÀN SỬ THEO NGÀY</div>
       <h1 class="start-title">Koh Reign</h1>
       <p class="start-sub">Trị quốc bình thiên hạ theo từng ngày — khởi đầu từ ngày 1 tháng 1 năm 700 TCN.</p>
+      <div class="ornate-divider" aria-hidden="true"><span>❖</span></div>
     </div>
 
-    <div id="resume-box" class="box hidden">
-      <div class="resume-row">
-        <div>
-          <div style="font-weight:700; color:var(--gold);">Ván tự động lưu trên máy này</div>
-          <div id="resume-info" style="font-size:13px; color:var(--text-muted); margin-top:3px;"></div>
+    <!-- Khối Tài khoản Triều đình -->
+    <div id="account-box" class="box box-ornate">
+      <div id="account-logged-in" class="hidden">
+        <div class="account-bar">
+          <div class="account-identity">
+            <span class="seal-badge">ẤN</span>
+            <div>
+              <div class="account-name" id="ui-acc-name">Quốc Chủ</div>
+              <div class="account-sub" id="ui-acc-meta">@username · Đã đăng nhập</div>
+            </div>
+          </div>
+          <div class="account-actions">
+            <button id="btn-logout" class="danger-outline">Đăng xuất</button>
+          </div>
         </div>
-        <button id="btn-resume-auto" class="primary" style="min-width:120px;">Chơi tiếp</button>
+        <label class="auto-resume-toggle">
+          <input type="checkbox" id="chk-auto-resume" />
+          <span>Tự động vào thẳng ván đang chơi khi quay lại trang</span>
+        </label>
+      </div>
+
+      <div id="account-auth">
+        <div class="auth-header">
+          <div>
+            <div class="auth-title">Danh Tính Triều Đình</div>
+            <div class="auth-sub">Đăng nhập hoặc tạo tài khoản để lưu riêng tiến trình và tự động tiếp tục khi quay lại.</div>
+          </div>
+          <div class="auth-tabs">
+            <button type="button" id="tab-login" class="tab-btn active">Đăng nhập</button>
+            <button type="button" id="tab-register" class="tab-btn">Đăng ký</button>
+          </div>
+        </div>
+
+        <form id="form-login" class="auth-form">
+          <div class="auth-grid">
+            <label class="field">
+              <span>Tên đăng nhập</span>
+              <input type="text" id="login-username" autocomplete="username" placeholder="vd: hungvuong1" required />
+            </label>
+            <label class="field">
+              <span>Mật khẩu</span>
+              <input type="password" id="login-password" autocomplete="current-password" placeholder="Nhập mật khẩu" required />
+            </label>
+          </div>
+          <div class="auth-footer">
+            <span id="login-error" class="auth-error hidden"></span>
+            <button type="submit" class="primary">Đăng nhập triều đình</button>
+          </div>
+        </form>
+
+        <form id="form-register" class="auth-form hidden">
+          <div class="auth-grid">
+            <label class="field">
+              <span>Tên đăng nhập</span>
+              <input type="text" id="reg-username" autocomplete="username" placeholder="3–24 ký tự (a-z, 0-9, _)" required />
+            </label>
+            <label class="field">
+              <span>Danh hiệu hiển thị</span>
+              <input type="text" id="reg-display" placeholder="vd: Quốc Chủ Trần Hiệp" />
+            </label>
+            <label class="field">
+              <span>Mật khẩu</span>
+              <input type="password" id="reg-password" autocomplete="new-password" placeholder="Tối thiểu 4 ký tự" required />
+            </label>
+            <label class="field">
+              <span>Xác nhận mật khẩu</span>
+              <input type="password" id="reg-password2" autocomplete="new-password" placeholder="Nhập lại mật khẩu" required />
+            </label>
+          </div>
+          <div class="auth-footer">
+            <span id="reg-error" class="auth-error hidden"></span>
+            <button type="submit" class="primary">Lập tài khoản mới</button>
+          </div>
+        </form>
       </div>
     </div>
 
-    <div class="box">
-      <div style="font-weight:700; font-size:15px; color:var(--gold);">Chọn độ khó cho ván mới</div>
+    <div id="resume-box" class="box box-resume hidden">
+      <div class="resume-row">
+        <div>
+          <div class="resume-kicker">📜 VÁN ĐANG LƯU TỰ ĐỘNG</div>
+          <div id="resume-info" class="resume-info"></div>
+        </div>
+        <button id="btn-resume-auto" class="primary" style="min-width:150px;">⚔️ Tiếp tục trị quốc</button>
+      </div>
+    </div>
+
+    <div class="box box-ornate">
+      <div class="section-heading">Chọn độ khó cho ván mới</div>
       <div id="diff-list" class="diff-list"></div>
       <div class="start-actions" style="margin-top:14px;">
         <button id="btn-open-guide-start">📖 Luật chơi nhanh</button>
@@ -56,6 +139,7 @@
           <span id="ui-ruler" class="nation-meta"> · Hùng Vương thứ 1 · Lệch sử 0</span>
         </div>
         <span id="ui-date" class="date-pill">ngày 1 tháng 1 năm 700 TCN · Thường</span>
+        <span id="ui-account-pill" class="account-pill" title="Tài khoản đang lưu tự động">👤 Khách</span>
       </div>
 
       <div class="time-controls">
