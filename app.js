@@ -1625,7 +1625,7 @@
 
   thietLapTuongTacBanDo();
   khoiPhucPhienDangNhap();
-  const autoSaveKhoiDong = taiKhoa(layKhoaAuto());
+  const autoSaveKhoiDong = taiTuKhoa(layKhoaAuto());
   if (taiKhoanHienTai && taiKhoanHienTai.autoResume && autoSaveKhoiDong && autoSaveKhoiDong.thoiGian) {
     state = autoSaveKhoiDong;
     vaoManChoi(false);
